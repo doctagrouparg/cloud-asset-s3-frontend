@@ -10,7 +10,7 @@ Administration dashboard of cloud-asset-s3, the media asset management, optimiza
 
 git, and [pnpm](https://pnpm.io) in the version set by `packageManager` in `package.json`. pnpm downloads the version of Node.js of `devEngines` if it is missing.
 
-The tests need Google Chrome. Docker is only needed for the [image](#image), and to start it with the API.
+The tests need Google Chrome, so they run on your machine: the container that `make up` starts does not have it. Docker is only needed for the [image](#image), and to start it with the API.
 
 ## Development
 
