@@ -1,0 +1,22 @@
+# Local environment files
+**/.env
+**/.env.*
+
+# What each machine creates
+**/node_modules
+.next
+coverage
+next-env.d.ts
+
+# What the image does not use
+.doc
+.editorconfig
+.git
+.github
+.vscode
+*.md
+tests
+**/*.test.*
+biome.json
+components.json
+vitest.config.ts

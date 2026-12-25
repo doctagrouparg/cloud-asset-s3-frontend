@@ -1,0 +1,6 @@
+saveExact: true
+
+# Next.js brings it to optimize images. The ones of the dashboard already come optimized from the
+# delivery gate, so next.config.ts turns that off. Without it, the Docker image has 20 MB less.
+overrides:
+  "sharp:optional": "-"
