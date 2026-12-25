@@ -60,8 +60,18 @@ test("everything can be reached with the keyboard, and the focus is always seen"
     reached.push(focused);
     // Some components take a moment to draw it.
     await expect
-      .poll(() => getComputedStyle(focused).outline, { message: focused.outerHTML })
-      .toBe(`2px solid ${getComputedStyle(document.body).color}`);
+      .poll(
+        () => {
+          const { outlineStyle, outlineWidth, outlineColor } = getComputedStyle(focused);
+          return { outlineStyle, outlineWidth, outlineColor };
+        },
+        { message: focused.outerHTML },
+      )
+      .toEqual({
+        outlineStyle: "solid",
+        outlineWidth: "2px",
+        outlineColor: getComputedStyle(document.body).color,
+      });
     const { width, height } = focused.getBoundingClientRect();
     expect(Math.min(width, height), focused.outerHTML).toBeGreaterThan(10);
   }
