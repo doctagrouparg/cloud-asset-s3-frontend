@@ -30,4 +30,7 @@ COPY --from=build /app/.next/standalone ./
 # Next.js leaves this one out. If there is a public/ folder some day, it has to be copied too.
 COPY --from=build /app/.next/static ./.next/static
 USER node
-CMD ["node", "server.js"]
+CMD ["node", "logs/start.ts"]
+# The version that the logs show. It goes last, because it changes in every build.
+ARG APP_VERSION
+ENV APP_VERSION=$APP_VERSION

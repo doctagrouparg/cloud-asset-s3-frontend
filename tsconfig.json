@@ -13,6 +13,7 @@
     "allowJs": true,
     "skipLibCheck": true,
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "incremental": false,
     "paths": { "@/*": ["./*"] },
     "plugins": [{ "name": "next" }]
