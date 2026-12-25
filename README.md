@@ -10,9 +10,11 @@ Administration dashboard of cloud-asset-s3, the media asset management, optimiza
 
 git, and [pnpm](https://pnpm.io) in the version set by `packageManager` in `package.json`. pnpm downloads the version of Node.js of `devEngines` if it is missing.
 
-Docker is only needed for the [image](#image).
+Docker is only needed for the [image](#image), and to start it with the API.
 
 ## Development
+
+To start it with the API, clone [cloud-asset-s3-backend](https://github.com/doctagrouparg/cloud-asset-s3-backend) next to this folder: its `make up` also starts the dashboard, at http://admin.localhost. To start it alone:
 
 ```bash
 pnpm install

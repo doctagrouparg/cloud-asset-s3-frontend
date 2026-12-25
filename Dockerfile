@@ -2,14 +2,23 @@
 FROM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS base
 WORKDIR /app
 
-# What is only needed to compile stays here.
-FROM base AS build
+# pnpm, and the list of what it has to install.
+FROM base AS pnpm
 # Without this, Next.js tells its servers how it is used.
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN npm install --global "$(node -p "require('./package.json').packageManager")"
 # Node.js is already here: without this, pnpm downloads it again.
 ENV pnpm_config_runtime=false
+
+# To develop. It has no code: the compose.yaml of cloud-asset-s3-backend adds the one of each machine.
+FROM pnpm AS development
+RUN mkdir .next && chown node:node . .next
+USER node
+RUN pnpm install --frozen-lockfile
+
+# What is only needed to compile stays here.
+FROM pnpm AS build
 RUN pnpm install --frozen-lockfile
 COPY . .
 RUN pnpm run build
