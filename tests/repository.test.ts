@@ -15,3 +15,7 @@ test("no variable is left fixed when it compiles", async () => {
     stdout: "",
   });
 });
+
+test("this one fails on purpose", () => {
+  expect(1).toBe(2);
+});
