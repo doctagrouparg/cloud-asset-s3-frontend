@@ -1,3 +1,105 @@
 # cloud-asset-s3-frontend
 
-Administration dashboard for ImageHub.
+Administration dashboard of cloud-asset-s3, the media asset management, optimization, and delivery platform for images and video.
+
+> Work in progress: for now it only shows in which environment it runs.
+
+> This repository is public. It holds no keys, addresses, domains or client names, and that includes the tests and `.env.example`.
+
+## Requirements
+
+git, and [pnpm](https://pnpm.io) in the version set by `packageManager` in `package.json`. pnpm downloads the version of Node.js of `devEngines` if it is missing.
+
+Docker is only needed for the [image](#image).
+
+## Development
+
+```bash
+pnpm install
+cp .env.example .env
+pnpm run dev
+```
+
+The dashboard answers at http://localhost:3001. When a change is saved, the browser shows it on its own.
+
+| Command               | What it does                                    |
+| --------------------- | ----------------------------------------------- |
+| `pnpm run dev`        | Starts the dashboard and watches the code       |
+| `pnpm run lint`       | Checks format and code                          |
+| `pnpm run lint:fix`   | Fixes what can be fixed automatically           |
+| `pnpm run typecheck`  | Checks types                                    |
+| `pnpm test`           | Compiles, and runs the tests against the result |
+| `pnpm run test:image` | Builds the Docker image and tests it            |
+| `pnpm run build`      | Compiles to `.next/`                            |
+
+After a `git pull`, run `pnpm install`. If `.env.example` has new variables, copy them to your `.env`.
+
+Direct dependencies use exact versions, and `pnpm-lock.yaml` is always committed.
+
+## Environment variables
+
+The server checks them when it starts. If one is missing or is not valid, it says which one and ends.
+
+| Variable           | What it is                                                                      |
+| ------------------ | ------------------------------------------------------------------------------- |
+| `APP_ENV`          | Where it runs: `local`, `develop`, `staging` or `production`                    |
+| `API_INTERNAL_URL` | The API, for the server of the dashboard. The browser does not use this address |
+| `MEDIA_URL`        | Where the images and the videos come from                                       |
+
+The same image has to work in every environment, so no value can be left fixed when it is compiled:
+
+- The pages read them with `await getEnv()`, from `config/env.ts`. With it, Next.js makes the page again for each request.
+- `pnpm run lint` rejects `process.env` anywhere else.
+- No variable starts with `NEXT_PUBLIC_`: Next.js writes the value of those in the code when it compiles. If a component of the browser needs one, its page gives it as a property.
+
+## Components
+
+The components of [shadcn/ui](https://ui.shadcn.com) are copied to `components/ui/`, and from then on they are code of the dashboard. To add one:
+
+```bash
+pnpm dlx shadcn@4.24.1 add button
+pnpm run lint:fix
+```
+
+Always use that version: the styles that its components need, in `app/shadcn.css`, come from it too.
+
+## Structure
+
+| Folder           | What goes in it                                                               |
+| ---------------- | ----------------------------------------------------------------------------- |
+| `app/`           | Routes, and the styles of the whole dashboard                                 |
+| `features/`      | One folder for each section: its screens, its forms and its requests          |
+| `components/ui/` | Components of shadcn/ui                                                       |
+| `config/`        | Environment variables                                                         |
+| `api/`           | API client. It is generated from the contract of the API, and nobody edits it |
+| `tests/`         | Tests of the dashboard as a whole                                             |
+
+## Image
+
+```bash
+docker build --tag cloud-asset-s3-frontend .
+docker run --rm --env-file .env --publish 3001:3000 cloud-asset-s3-frontend
+```
+
+It runs as `node`, a user without privileges that cannot change the code. To change a variable, start another container: the image is the same.
+
+## Branches
+
+| Branch          | Use                                   | Enters through                                                             |
+| --------------- | ------------------------------------- | -------------------------------------------------------------------------- |
+| `develop`       | Latest finished work                  | Squash, from `feature/CAS3-ID-description` or `bugfix/CAS3-ID-description` |
+| `release/X.Y.0` | One version. It leaves from `develop` | Squash, from `bugfix/CAS3-ID-description`                                  |
+| `staging`       | The version that is being validated   | Merge commit, from `release/X.Y.0`                                         |
+| `master`        | Released versions                     | Merge commit, from `release/X.Y.0`                                         |
+
+- Nothing is pushed directly to any of them.
+- The pull request title starts with `feat`, `fix`, `refactor`, `test`, `docs` or `chore`. It becomes the commit message on `develop`.
+- A hotfix, `hotfix/CAS3-ID-description`, leaves from `master` and only carries the correction. It goes into `develop` first and, once it was tested there, into `master` and `staging`: always with a merge commit.
+- A version is a `vX.Y.Z` tag on `master`. Once published, it is never moved or deleted: a mistake is fixed in the next version.
+- After each version, `master` is merged into `develop`.
+
+The checks come from [platform-cicd](https://github.com/doctagrouparg/platform-cicd) and are required to merge into these branches.
+
+## License
+
+`UNLICENSED`. The code can be read, but no permission is granted to use it.
