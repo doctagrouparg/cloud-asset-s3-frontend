@@ -32,7 +32,7 @@ async function takePort() {
 // Starts the server as its own process, which only sees these variables.
 async function start(env: Record<string, string>, ...nodeOptions: string[]) {
   const port = await takePort();
-  const child = spawn(process.execPath, [...nodeOptions, `${build}/server.js`], {
+  const child = spawn(process.execPath, [...nodeOptions, `${build}/logs/start.ts`], {
     env: { ...env, PORT: port, NODE_ENV: "production" },
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -47,20 +47,27 @@ async function start(env: Record<string, string>, ...nodeOptions: string[]) {
     });
   }
   const ended = once(child, "close");
+  // Every line has to be a JSON.
+  const log = () =>
+    output
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line));
 
   // As soon as the server answers.
-  const get = (path: string) =>
-    vi.waitFor(() => fetch(`http://localhost:${port}${path}`), { timeout: 10_000 });
+  const get = (path: string, headers = {}) =>
+    vi.waitFor(() => fetch(`http://localhost:${port}${path}`, { headers }), { timeout: 10_000 });
 
   return {
     get,
+    log,
     // The home page.
     page: async () => (await get("/")).text(),
-    // What it said, once it ended with an error.
+    // What it said last, once it ended with an error.
     async failure() {
       const [code] = await ended;
       expect(code, output).toBe(1);
-      return output;
+      return log().at(-1);
     },
   };
 }
@@ -114,20 +121,67 @@ test("ends if a variable is missing, and names it without showing the others", a
   const { API_INTERNAL_URL: _, ...env } = validEnv;
   const server = await start(env);
 
-  const output = await server.failure();
+  const { level, msg } = await server.failure();
 
-  expect(output).toContain("API_INTERNAL_URL");
-  expect(output).not.toContain("MEDIA_URL");
-  expect(output).not.toContain(validEnv.MEDIA_URL);
+  expect(level).toBe("error");
+  expect(msg).toContain("API_INTERNAL_URL");
+  expect(msg).not.toContain("MEDIA_URL");
+  expect(msg).not.toContain(validEnv.MEDIA_URL);
 });
 
 test("rejects an unknown APP_ENV, and says which ones are valid", async () => {
   const server = await start({ ...validEnv, APP_ENV: "produccion" });
 
-  const output = await server.failure();
+  const { msg } = await server.failure();
 
-  expect(output).toContain("APP_ENV");
+  expect(msg).toContain("APP_ENV");
   for (const valid of ["local", "develop", "staging", "production"]) {
-    expect(output).toContain(`"${valid}"`);
+    expect(msg).toContain(`"${valid}"`);
   }
+});
+
+test("logs in JSON from the first line, also what Next.js prints", async () => {
+  const server = await start({ ...validEnv, APP_VERSION: "develop-aabb001-152" });
+  await server.page();
+
+  const log = server.log();
+
+  expect(log[0].msg).toMatch(/^Next\.js \d/);
+  for (const line of log) {
+    expect(line).toMatchObject({
+      level: "info",
+      time: expect.stringMatching(/^\d{4}-\d\d-\d\dT[\d:.]+Z$/),
+      service: "dashboard",
+      version: "develop-aabb001-152",
+      // None of these comes from a request, so they share the one of this run.
+      requestId: log[0].requestId,
+    });
+  }
+  expect(log[0].requestId).toMatch(/^[\da-f-]{36}$/);
+});
+
+test("the code that a page shows when it fails is in the log, with its reason", async () => {
+  const server = await start(validEnv, "--import=./tests/failing-page.ts");
+  await server.page();
+
+  const cookie = "theme=dark; a_session=not-real";
+  const pages = [
+    await (await server.get("/?fail&token=not-real", { cookie })).text(),
+    await (await server.get("/?fail")).text(),
+  ];
+
+  const log = server.log();
+  const errors = log.filter(({ level }) => level === "error");
+  expect(errors).toHaveLength(2);
+  for (const [index, { err, ...line }] of errors.entries()) {
+    expect(err.digest).toMatch(/^\d+$/);
+    expect(pages[index]).toContain(err.digest);
+    expect(err.stack).toContain("failing-page.ts");
+    expect(line.path).toBe("/");
+    expect(line.msg).toBe("Cannot use postgresql://app:[hidden]@postgres:5432/app");
+  }
+  // Each request has its own ID, and none has the one of this run.
+  const { requestId } = log[0];
+  expect(new Set([requestId, ...errors.map((line) => line.requestId)]).size).toBe(3);
+  expect(JSON.stringify(log)).not.toContain("not-real");
 });

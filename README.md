@@ -42,11 +42,12 @@ Direct dependencies use exact versions, and `pnpm-lock.yaml` is always committed
 
 The server checks them when it starts. If one is missing or is not valid, it says which one and ends.
 
-| Variable           | What it is                                                                      |
-| ------------------ | ------------------------------------------------------------------------------- |
-| `APP_ENV`          | Where it runs: `local`, `develop`, `staging` or `production`                    |
-| `API_INTERNAL_URL` | The API, for the server of the dashboard. The browser does not use this address |
-| `MEDIA_URL`        | Where the images and the videos come from                                       |
+| Variable           | What it is                                                                                                 |
+| ------------------ | ---------------------------------------------------------------------------------------------------------- |
+| `APP_ENV`          | Where it runs: `local`, `develop`, `staging` or `production`                                               |
+| `API_INTERNAL_URL` | The API, for the server of the dashboard. The browser does not use this address                            |
+| `MEDIA_URL`        | Where the images and the videos come from                                                                  |
+| `APP_VERSION`      | The version that the [logs](#logs) show. Nobody sets it here: the image has it since it is [built](#image) |
 
 The same image has to work in every environment, so no value can be left fixed when it is compiled:
 
@@ -77,7 +78,30 @@ The states that every screen shares are already made, in `components/`:
 
 - A form is sent with `onSubmit`. With `action`, React empties it when it ends, also if it failed.
 - The dates are shown with `formatDate()`, from `lib/dates.ts`: always in the time of Argentina.
-- If a page fails in the server, the code that the person sees is the `digest` of that error in the logs.
+- If a page fails in the server, the code that the person sees is in the [logs](#logs), with the reason.
+
+## Logs
+
+In the image, every line is a JSON, like the ones of the API:
+
+```json
+{
+  "level": "error",
+  "time": "2026-12-25T15:04:05.678Z",
+  "service": "dashboard",
+  "version": "develop-aabb001-152",
+  "requestId": "…",
+  "path": "/",
+  "err": { "type": "TypeError", "message": "fetch failed", "stack": "…", "digest": "2440644437" },
+  "msg": "fetch failed"
+}
+```
+
+When a page fails, the code that it shows is the `digest` of its line, which says why. All the lines of a request have the same `requestId`. The ones that do not come from a request have an ID for each time that the server starts.
+
+- To log something from the server, use `console`. `logs/start.ts` takes all that it prints, and also what Next.js prints. With `pnpm run dev` it stays as plain text.
+- `logs/hide-secrets.ts` hides the passwords, keys, tokens, cookies, emails and file names, by the name of the property that has them or by their shape. So the data goes apart from the text, as in `console.error("Cannot open it", { fileName })`. It is the same file as in the API: what changes in one has to change in the other.
+- The log has the path of the page, without what goes after the `?`. So a token never goes in the path.
 
 ## Components
 
@@ -100,6 +124,7 @@ Always use that version: the styles that its components need, in `app/shadcn.css
 | `components/ui/` | Components of shadcn/ui                                                       |
 | `lib/`           | Functions that any screen can use, like the ones for dates and errors         |
 | `config/`        | Environment variables                                                         |
+| `logs/`          | What starts the server in the image, and turns all that it prints into JSON   |
 | `api/`           | API client. It is generated from the contract of the API, and nobody edits it |
 | `tests/`         | Tests of the dashboard as a whole, and of what every screen shares            |
 
@@ -111,6 +136,8 @@ docker run --rm --env-file .env --publish 3001:3000 cloud-asset-s3-frontend
 ```
 
 It runs as `node`, a user without privileges that cannot change the code. To change a variable, start another container: the image is the same.
+
+To build it with the version that its logs show, add `--build-arg APP_VERSION=…`. Without it, they say `unknown`.
 
 ## Branches
 

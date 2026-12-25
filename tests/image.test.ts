@@ -5,6 +5,7 @@ import { afterAll, beforeAll, expect, onTestFinished, test, vi } from "vitest";
 
 // Builds the image and tries it with Docker, so "pnpm test" does not run it: pnpm run test:image.
 const image = "cloud-asset-s3-frontend:test";
+const version = "develop-aabb001-152";
 const manifest = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
 
 const docker = async (...args: string[]) =>
@@ -15,7 +16,8 @@ const runInside = (command: string, ...args: string[]) =>
 vi.setConfig({ testTimeout: 30_000 });
 
 beforeAll(async () => {
-  await docker("build", "--progress", "plain", "--tag", image, ".");
+  const options = ["--progress", "plain", "--build-arg", `APP_VERSION=${version}`];
+  await docker("build", ...options, "--tag", image, ".");
 }, 600_000);
 
 afterAll(async () => {
@@ -50,6 +52,10 @@ test.each(["develop", "staging"])("the same image runs in %s, without privileges
 
   expect(await docker("exec", container, "id", "-u")).not.toBe("0");
 
+  for (const line of (await docker("logs", container)).split("\n")) {
+    expect(JSON.parse(line)).toMatchObject({ level: "info", service: "dashboard", version });
+  }
+
   await docker("stop", container);
   // It is how Next.js ends when it is asked to. If it had not listened, Docker would have killed it,
   // with 137.
@@ -59,7 +65,8 @@ test.each(["develop", "staging"])("the same image runs in %s, without privileges
 test("ends if a variable is missing, and names it", async () => {
   await expect(docker("run", "--rm", "--env", "APP_ENV=develop", image)).rejects.toMatchObject({
     code: 1,
-    stderr: expect.stringContaining("API_INTERNAL_URL"),
+    stdout: expect.stringMatching(/"level":"error".*API_INTERNAL_URL/),
+    stderr: "",
   });
 });
 
@@ -70,6 +77,7 @@ test("has the version of Node.js of package.json", async () => {
 test("only has what the server needs", async () => {
   expect((await runInside("ls", "-A", "/app")).split("\n")).toEqual([
     ".next",
+    "logs",
     "node_modules",
     "package.json",
     "server.js",
