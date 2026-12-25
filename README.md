@@ -2,7 +2,7 @@
 
 Administration dashboard of cloud-asset-s3, the media asset management, optimization, and delivery platform for images and video.
 
-> Work in progress: for now it only shows in which environment it runs.
+> Work in progress: for now it has what every screen shares, and only shows in which environment it runs.
 
 > This repository is public. It holds no keys, addresses, domains or client names, and that includes the tests and `.env.example`.
 
@@ -10,7 +10,7 @@ Administration dashboard of cloud-asset-s3, the media asset management, optimiza
 
 git, and [pnpm](https://pnpm.io) in the version set by `packageManager` in `package.json`. pnpm downloads the version of Node.js of `devEngines` if it is missing.
 
-Docker is only needed for the [image](#image), and to start it with the API.
+The tests need Google Chrome. Docker is only needed for the [image](#image), and to start it with the API.
 
 ## Development
 
@@ -24,15 +24,15 @@ pnpm run dev
 
 The dashboard answers at http://localhost:3001. When a change is saved, the browser shows it on its own.
 
-| Command               | What it does                                    |
-| --------------------- | ----------------------------------------------- |
-| `pnpm run dev`        | Starts the dashboard and watches the code       |
-| `pnpm run lint`       | Checks format and code                          |
-| `pnpm run lint:fix`   | Fixes what can be fixed automatically           |
-| `pnpm run typecheck`  | Checks types                                    |
-| `pnpm test`           | Compiles, and runs the tests against the result |
-| `pnpm run test:image` | Builds the Docker image and tests it            |
-| `pnpm run build`      | Compiles to `.next/`                            |
+| Command               | What it does                                                |
+| --------------------- | ----------------------------------------------------------- |
+| `pnpm run dev`        | Starts the dashboard and watches the code                   |
+| `pnpm run lint`       | Checks format and code                                      |
+| `pnpm run lint:fix`   | Fixes what can be fixed automatically                       |
+| `pnpm run typecheck`  | Checks types                                                |
+| `pnpm test`           | Compiles, and tests the result and the components in Chrome |
+| `pnpm run test:image` | Builds the Docker image and tests it                        |
+| `pnpm run build`      | Compiles to `.next/`                                        |
 
 After a `git pull`, run `pnpm install`. If `.env.example` has new variables, copy them to your `.env`.
 
@@ -54,6 +54,31 @@ The same image has to work in every environment, so no value can be left fixed w
 - `pnpm run lint` rejects `process.env` anywhere else.
 - No variable starts with `NEXT_PUBLIC_`: Next.js writes the value of those in the code when it compiles. If a component of the browser needs one, its page gives it as a property.
 
+## Screens
+
+A new section needs two things:
+
+1. Its page, in `app/(dashboard)/`. What is in there has the menu and the header around it.
+2. Its line in `components/menu.tsx`. If the address does not exist, it does not compile.
+
+The states that every screen shares are already made, in `components/`:
+
+| When                                     | What to use                                                          |
+| ---------------------------------------- | -------------------------------------------------------------------- |
+| There is nothing yet                     | `EmptyState`                                                         |
+| It is loading                            | `LoadingState`, with a `Skeleton` of the same size as what is coming |
+| A request failed                         | `ErrorState`, which receives the error as it came                    |
+| The person arrived without permission    | `NoPermissionState`                                                  |
+| The session expired                      | `SessionExpiredState`                                                |
+| The action cannot be undone              | `ConfirmAction`                                                      |
+| Somebody else changed it in the meantime | `ChangedByOtherState`                                                |
+
+`tests/components/sample.tsx` has all of them in one screen. Some things to know:
+
+- A form is sent with `onSubmit`. With `action`, React empties it when it ends, also if it failed.
+- The dates are shown with `formatDate()`, from `lib/dates.ts`: always in the time of Argentina.
+- If a page fails in the server, the code that the person sees is the `digest` of that error in the logs.
+
 ## Components
 
 The components of [shadcn/ui](https://ui.shadcn.com) are copied to `components/ui/`, and from then on they are code of the dashboard. To add one:
@@ -71,10 +96,12 @@ Always use that version: the styles that its components need, in `app/shadcn.css
 | ---------------- | ----------------------------------------------------------------------------- |
 | `app/`           | Routes, and the styles of the whole dashboard                                 |
 | `features/`      | One folder for each section: its screens, its forms and its requests          |
+| `components/`    | What every screen shares: the menu, the header and the states                 |
 | `components/ui/` | Components of shadcn/ui                                                       |
+| `lib/`           | Functions that any screen can use, like the ones for dates and errors         |
 | `config/`        | Environment variables                                                         |
 | `api/`           | API client. It is generated from the contract of the API, and nobody edits it |
-| `tests/`         | Tests of the dashboard as a whole                                             |
+| `tests/`         | Tests of the dashboard as a whole, and of what every screen shares            |
 
 ## Image
 

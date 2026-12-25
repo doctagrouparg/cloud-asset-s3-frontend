@@ -48,10 +48,14 @@ async function start(env: Record<string, string>, ...nodeOptions: string[]) {
   }
   const ended = once(child, "close");
 
+  // As soon as the server answers.
+  const get = (path: string) =>
+    vi.waitFor(() => fetch(`http://localhost:${port}${path}`), { timeout: 10_000 });
+
   return {
-    // The home page, as soon as the server answers.
-    page: () =>
-      vi.waitFor(async () => (await fetch(`http://localhost:${port}`)).text(), { timeout: 10_000 }),
+    get,
+    // The home page.
+    page: async () => (await get("/")).text(),
     // What it said, once it ended with an error.
     async failure() {
       const [code] = await ended;
@@ -65,6 +69,31 @@ test.each(["develop", "staging"])("the same build runs in %s, and shows it", asy
   const server = await start({ ...validEnv, APP_ENV: name });
 
   expect(await server.page()).toContain(`>${name}<`);
+});
+
+test("the menu only has sections that exist", async () => {
+  const server = await start(validEnv);
+  const page = await server.page();
+  const [menu] = page.match(/<nav.*?<\/nav>/) ?? [];
+  const links = [...(menu ?? "").matchAll(/href="([^"]+)"/g)].map(([, href]) => String(href));
+
+  expect(links).toContain("/");
+  for (const link of links) {
+    expect((await server.get(link)).status, link).toBe(200);
+  }
+});
+
+test("an address that does not exist says so in Spanish, with the menu", async () => {
+  const server = await start(validEnv);
+
+  const answer = await server.get("/no-existe");
+  const page = await answer.text();
+
+  expect(answer.status).toBe(404);
+  expect(page).toContain('<html lang="es">');
+  expect(page).toContain("<title>No existe · cloud-asset-s3</title>");
+  expect(page).toContain(">Esta dirección no existe</h1>");
+  expect(page).toContain('<nav aria-label="Secciones">');
 });
 
 test("takes another MEDIA_URL when it starts again, without compiling", async () => {
