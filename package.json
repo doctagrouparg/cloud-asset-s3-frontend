@@ -26,7 +26,7 @@
     "lint": "biome ci .",
     "lint:fix": "biome check --write .",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "next build && vitest run --project server",
+    "test": "next build && vitest run --project server --project components",
     "test:image": "vitest run --project image"
   },
   "dependencies": {
@@ -45,9 +45,13 @@
     "@types/node": "26.6.12",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
+    "@vitest/browser-playwright": "5.1.2",
+    "axe-core": "4.14.1",
+    "playwright": "1.66.1",
     "tailwindcss": "4.3.5",
     "tw-animate-css": "1.5.0",
     "typescript": "7.1.2",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "vitest-browser-react": "2.3.0"
   }
 }

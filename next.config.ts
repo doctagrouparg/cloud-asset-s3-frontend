@@ -6,6 +6,8 @@ const config: NextConfig = {
   // The images already come optimized from the delivery gate.
   images: { unoptimized: true },
   poweredByHeader: false,
+  // A link to an address that does not exist does not compile.
+  typedRoutes: true,
   // Without these two, "next dev" writes instructions for AI agents in the repository.
   agentRules: false,
   experimental: { agentUpgrade: false },

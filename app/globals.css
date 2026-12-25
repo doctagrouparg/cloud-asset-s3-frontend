@@ -61,7 +61,8 @@
   --muted-foreground: oklch(0.556 0 0);
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
+  /* Darker than the one of shadcn/ui, which is hard to read over its own light background. */
+  --destructive: oklch(0.505 0.213 27.518);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: oklch(0.708 0 0);
@@ -121,8 +122,16 @@
   }
   body {
     @apply bg-background text-foreground;
+    /* A long name without spaces, like the one of a file, never makes the page wider. */
+    overflow-wrap: anywhere;
   }
   html {
     @apply font-sans;
   }
+}
+
+/* Outside of the layers, so that no component can hide where the focus is. */
+:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 2px;
 }
