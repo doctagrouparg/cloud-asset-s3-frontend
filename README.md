@@ -101,7 +101,7 @@ When a page fails, the code that it shows is the `digest` of its line, which say
 
 - To log something from the server, use `console`. `logs/start.ts` takes all that it prints, and also what Next.js prints. With `pnpm run dev` it stays as plain text.
 - `logs/hide-secrets.ts` hides the passwords, keys, tokens, cookies, emails and file names, by the name of the property that has them or by their shape. So the data goes apart from the text, as in `console.error("Cannot open it", { fileName })`. It is the same file as in the API: what changes in one has to change in the other.
-- The log has the path of the page, without what goes after the `?`. So a token never goes in the path.
+- The log has the path of the page, without what goes after the `?`. A link with a token has it after the `#`, which the browser does not send to any server.
 
 ## Components
 
