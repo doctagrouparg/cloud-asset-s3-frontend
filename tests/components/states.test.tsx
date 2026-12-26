@@ -139,7 +139,9 @@ test("without connection it says so, keeps what was written and lets try again",
 });
 
 test("an error of the API says what happened, how to go on and its code, and nothing is lost", async () => {
-  const error = new ApiError("Ya hay una carpeta con ese nombre", 409, "CONFLICT", "c0a8-0001");
+  const error = new ApiError("Ya hay una carpeta con ese nombre", 409, "CONFLICT", {
+    requestId: "c0a8-0001",
+  });
   await render(<Sample save={() => Promise.reject(error)} />);
   const input = page.getByLabelText("Nombre de la carpeta");
   await input.fill("productos");
@@ -201,7 +203,9 @@ test("if it fails, the window says why and lets try again", async () => {
   const dialog = page.getByRole("alertdialog");
   await dialog.getByRole("button", { name: "Purgar" }).click();
 
-  reject(new ApiError("Error interno del servidor", 500, "INTERNAL_ERROR", "c0a8-0002"));
+  reject(
+    new ApiError("Error interno del servidor", 500, "INTERNAL_ERROR", { requestId: "c0a8-0002" }),
+  );
 
   await expect.element(dialog.getByRole("alert")).toMatchTextContent("c0a8-0002");
   await expect.element(dialog.getByRole("button", { name: "Purgar" })).toBeEnabled();

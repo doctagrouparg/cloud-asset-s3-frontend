@@ -24,15 +24,16 @@ pnpm run dev
 
 The dashboard answers at http://localhost:3001. When a change is saved, the browser shows it on its own.
 
-| Command               | What it does                                                |
-| --------------------- | ----------------------------------------------------------- |
-| `pnpm run dev`        | Starts the dashboard and watches the code                   |
-| `pnpm run lint`       | Checks format and code                                      |
-| `pnpm run lint:fix`   | Fixes what can be fixed automatically                       |
-| `pnpm run typecheck`  | Checks types                                                |
-| `pnpm test`           | Compiles, and tests the result and the components in Chrome |
-| `pnpm run test:image` | Builds the Docker image and tests it                        |
-| `pnpm run build`      | Compiles to `.next/`                                        |
+| Command               | What it does                                                                          |
+| --------------------- | ------------------------------------------------------------------------------------- |
+| `pnpm run dev`        | Starts the dashboard and watches the code                                             |
+| `pnpm run lint`       | Checks format and code, and that nobody edited the [API client](#requests-to-the-api) |
+| `pnpm run lint:fix`   | Fixes what can be fixed automatically                                                 |
+| `pnpm run typecheck`  | Checks types                                                                          |
+| `pnpm run api`        | Generates the API client again                                                        |
+| `pnpm test`           | Compiles, and tests the result and the components in Chrome                           |
+| `pnpm run test:image` | Builds the Docker image and tests it                                                  |
+| `pnpm run build`      | Compiles to `.next/`                                                                  |
 
 After a `git pull`, run `pnpm install`. If `.env.example` has new variables, copy them to your `.env`.
 
@@ -80,6 +81,31 @@ The states that every screen shares are already made, in `components/`:
 - The dates are shown with `formatDate()`, from `lib/dates.ts`: always in the time of Argentina.
 - If a page fails in the server, the code that the person sees is in the [logs](#logs), with the reason.
 
+## Requests to the API
+
+`api/client.ts` has a function for each route of the API, with the types of what it receives and answers. [Orval](https://orval.dev) generates it from the contract that the API publishes, and nobody edits it. A screen only calls the function:
+
+```ts
+const { data } = await getAuthSession();
+```
+
+The browser calls `/api`, in the same address as the dashboard, and Nginx takes it to the API.
+
+What every request shares is in `lib/request.ts`, so no screen has to do it:
+
+- The session goes in its cookie, which the browser sends on its own. The code cannot read it.
+- Every change has the `X-CSRF-Token` header. The token comes with the answer of the sign in and of `getAuthSession()`, and it is only kept in memory: after loading the page, ask for the session before changing anything.
+- If the API answers with an error, it throws an `ApiError`, with its code, its message and its `requestId`. `details` says which field is wrong, and `retryAfter` how many seconds to wait.
+- If there is no answer in 15 seconds, or it is cut, it throws a `ConnectionError`. `ErrorState` shows both.
+
+Some things to know:
+
+- To stop a request when the screen is closed, give it a `signal`, as with `fetch`. That is not an error of the ones above.
+- The list of values of an answer, like the role of a user, can grow: the API can send one that the type does not have.
+- The server of the dashboard does not go through Nginx. From there, give the function `baseUrl`, with `API_INTERNAL_URL`, and the cookie of the person in `headers`.
+
+To move to another version of the API, change it in `orval.config.ts` and run `pnpm run api`. If a screen uses something that is not there any more, `pnpm run typecheck` says where.
+
 ## Logs
 
 In the image, every line is a JSON, like the ones of the API:
@@ -116,17 +142,17 @@ Always use that version: the styles that its components need, in `app/shadcn.css
 
 ## Structure
 
-| Folder           | What goes in it                                                               |
-| ---------------- | ----------------------------------------------------------------------------- |
-| `app/`           | Routes, and the styles of the whole dashboard                                 |
-| `features/`      | One folder for each section: its screens, its forms and its requests          |
-| `components/`    | What every screen shares: the menu, the header and the states                 |
-| `components/ui/` | Components of shadcn/ui                                                       |
-| `lib/`           | Functions that any screen can use, like the ones for dates and errors         |
-| `config/`        | Environment variables                                                         |
-| `logs/`          | What starts the server in the image, and turns all that it prints into JSON   |
-| `api/`           | API client. It is generated from the contract of the API, and nobody edits it |
-| `tests/`         | Tests of the dashboard as a whole, and of what every screen shares            |
+| Folder           | What goes in it                                                             |
+| ---------------- | --------------------------------------------------------------------------- |
+| `app/`           | Routes, and the styles of the whole dashboard                               |
+| `features/`      | One folder for each section: its screens, its forms and its requests        |
+| `components/`    | What every screen shares: the menu, the header and the states               |
+| `components/ui/` | Components of shadcn/ui                                                     |
+| `lib/`           | Functions that any screen can use, like the ones for dates and requests     |
+| `config/`        | Environment variables                                                       |
+| `logs/`          | What starts the server in the image, and turns all that it prints into JSON |
+| `api/`           | [API client](#requests-to-the-api). It is generated, and nobody edits it    |
+| `tests/`         | Tests of the dashboard as a whole, and of what every screen shares          |
 
 ## Image
 

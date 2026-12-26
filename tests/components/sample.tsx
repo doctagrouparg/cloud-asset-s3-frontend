@@ -94,7 +94,11 @@ export function Sample({
           <Skeleton className="h-5 w-40" />
         </LoadingState>
         <ErrorState
-          error={new ApiError("Error interno del servidor", 500, "INTERNAL_ERROR", "7c9e6679-7425")}
+          error={
+            new ApiError("Error interno del servidor", 500, "INTERNAL_ERROR", {
+              requestId: "7c9e6679-7425",
+            })
+          }
           retry={() => {}}
         />
         <NoPermissionState />
