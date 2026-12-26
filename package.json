@@ -23,9 +23,10 @@
   "scripts": {
     "dev": "next dev --port 3001",
     "build": "next build",
-    "lint": "biome ci .",
+    "lint": "biome ci . && orval --outdated",
     "lint:fix": "biome check --write .",
     "typecheck": "next typegen && tsc --noEmit",
+    "api": "orval",
     "test": "next build && vitest run --project server --project components",
     "test:image": "vitest run --project image"
   },
@@ -48,6 +49,7 @@
     "@types/react-dom": "19.3.0",
     "@vitest/browser-playwright": "5.1.2",
     "axe-core": "4.14.1",
+    "orval": "8.55.0",
     "playwright": "1.66.1",
     "tailwindcss": "4.3.5",
     "tw-animate-css": "1.5.0",

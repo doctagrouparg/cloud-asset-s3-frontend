@@ -1,5 +1,10 @@
 saveExact: true
 
+# Orval brings it, and it wants to run a script when it is installed. It works without it, and the
+# shared checks do not run it either.
+allowBuilds:
+  esbuild: false
+
 # Next.js brings it to optimize images. The ones of the dashboard already come optimized from the
 # delivery gate, so next.config.ts turns that off. Without it, the Docker image has 20 MB less.
 overrides:

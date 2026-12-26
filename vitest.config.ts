@@ -2,12 +2,17 @@ import { fileURLToPath } from "node:url";
 import { playwright } from "@vitest/browser-playwright";
 import { defineConfig } from "vitest/config";
 
+const resolve = { alias: { "@": fileURLToPath(new URL(".", import.meta.url)) } };
+
 export default defineConfig({
   test: {
     projects: [
-      { test: { name: "server", include: ["tests/*.test.ts"], exclude: ["tests/image.test.ts"] } },
       {
-        resolve: { alias: { "@": fileURLToPath(new URL(".", import.meta.url)) } },
+        resolve,
+        test: { name: "server", include: ["tests/*.test.ts"], exclude: ["tests/image.test.ts"] },
+      },
+      {
+        resolve,
         // Next.js replaces it when it compiles, and here its components run without it.
         define: { "process.env": {} },
         test: {
